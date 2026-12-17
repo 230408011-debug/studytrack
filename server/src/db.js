@@ -1,0 +1,106 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import sqlite3 from 'sqlite3';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const DEFAULT_DB_PATH = path.join(__dirname, '..', 'data', 'studytrack.db');
+
+export async function createDatabase(dbPath = process.env.DB_PATH || DEFAULT_DB_PATH) {
+  if (dbPath !== ':memory:') {
+    fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+  }
+
+  const rawDb = await new Promise((resolve, reject) => {
+    const instance = new sqlite3.Database(dbPath, (err) => {
+      if (err) {
+        reject(err);
+      } else {
+        resolve(instance);
+      }
+    });
+  });
+
+  const db = {
+    path: dbPath,
+    run(sql, params = []) {
+      return new Promise((resolve, reject) => {
+        rawDb.run(sql, params, function onRun(err) {
+          if (err) {
+            reject(err);
+          } else {
+            resolve({ lastID: this.lastID, changes: this.changes });
+          }
+        });
+      });
+    },
+    get(sql, params = []) {
+      return new Promise((resolve, reject) => {
+        rawDb.get(sql, params, (err, row) => {
+          if (err) {
+            reject(err);
+          } else {
+            resolve(row);
+          }
+        });
+      });
+    },
+    all(sql, params = []) {
+      return new Promise((resolve, reject) => {
+        rawDb.all(sql, params, (err, rows) => {
+          if (err) {
+            reject(err);
+          } else {
+            resolve(rows);
+          }
+        });
+      });
+    },
+    exec(sql) {
+      return new Promise((resolve, reject) => {
+        rawDb.exec(sql, (err) => {
+          if (err) {
+            reject(err);
+          } else {
+            resolve();
+          }
+        });
+      });
+    },
+    close() {
+      return new Promise((resolve, reject) => {
+        rawDb.close((err) => {
+          if (err) {
+            reject(err);
+          } else {
+            resolve();
+          }
+        });
+      });
+    },
+  };
+
+  await db.exec(`
+    PRAGMA foreign_keys = ON;
+
+    CREATE TABLE IF NOT EXISTS courses (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      code TEXT NOT NULL,
+      title TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS tasks (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      courseId INTEGER NOT NULL,
+      title TEXT NOT NULL,
+      description TEXT NOT NULL DEFAULT '',
+      dueDate TEXT NOT NULL,
+      priority TEXT NOT NULL CHECK (priority IN ('Low', 'Normal', 'High')),
+      completed INTEGER NOT NULL DEFAULT 0 CHECK (completed IN (0, 1)),
+      FOREIGN KEY (courseId) REFERENCES courses(id) ON DELETE RESTRICT
+    );
+  `);
+
+  return db;
+}
