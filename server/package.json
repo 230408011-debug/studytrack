@@ -1,0 +1,16 @@
+{
+  "name": "studytrack-server",
+  "version": "1.0.0",
+  "description": "Express 5 + SQLite API for StudyTrack",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/index.js",
+    "start": "node src/index.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "sqlite3": "^5.1.7"
+  }
+}
