@@ -10,7 +10,10 @@ StudyTrack is a local, single-user course and task tracker built for university 
 ## Features
 
 - **User Authentication (Login / Register):** Register a new account or sign in with email and password (salted `scrypt` password hashing and persistent SQLite sessions). Each user manages their own courses, tasks, and saved notes.
-- **Save Panel:** Dedicated Save Panel to write and save persistent study notes in SQLite with last-saved timestamp and unsaved-changes status, plus one-click JSON backup export of all saved courses, tasks, and notes.
+- **Save Panel:** Dedicated Save Panel to write and save persistent study notes in SQLite with last-saved timestamp and unsaved-changes status, plus one-click **JSON backup export and import/restore** of all saved courses, tasks, and notes.
+- **Dashboard & Progress:** Displays Total, Pending, Completed, and Overdue counts, overall and per-course completion progress bars, up to five unfinished tasks ordered by due date, and a built-in **Pomodoro Study Timer** (25m Focus / 5m Short Break / 15m Long Break).
+- **Search, Filters & Sorting:** Case-insensitive title search combined with Course, State (`All`, `Pending`, `Completed`, `Overdue`), and Sort (`Due date`, `Priority`, `Title`) controls.
+- **Productivity Extras:** Persistent **Dark / Light theme toggle**, quick due-date presets (`Today`, `Tomorrow`, `+3 days`, `+1 week`), `"Due today"` badges, and **keyboard shortcuts** (`1–4`, `N`, `?`, `Esc`).
 - **Courses:** Add, view, edit, and delete courses with a required code and title. Courses that still have tasks cannot be deleted until their tasks are removed (`409 Conflict`).
 - **Tasks:** Add and edit tasks with a title, existing course, due date (`YYYY-MM-DD`), priority (`Low`, `Normal`, or `High`), and an optional description.
 - **Task actions:** Mark tasks complete, reopen completed tasks, or delete tasks with a confirmation prompt (cancelling leaves the record unchanged).
@@ -98,6 +101,7 @@ All endpoints return JSON.
 | `GET` | `/api/auth/me` | Return the currently authenticated user | `200`, `401` |
 | `POST` | `/api/auth/logout` | End the current session | `200`, `401` |
 | `PUT` | `/api/auth/notes` | Save study notes in the Save Panel | `200`, `400`, `401` |
+| `POST` | `/api/auth/import` | Restore courses, tasks, and notes from a JSON backup | `200`, `400`, `401` |
 | `GET` | `/api/courses` | List all courses with task counts | `200`, `401` |
 | `POST` | `/api/courses` | Create a course (`code`, `title`) | `201`, `400` |
 | `PUT` | `/api/courses/:id` | Update a course | `200`, `400`, `404` |

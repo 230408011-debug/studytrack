@@ -116,6 +116,42 @@ describe('StudyTrack API', () => {
       'Prepare CMP309 presentation slides'
     );
     assert.ok(savedNotes.body.user.notesUpdatedAt);
+
+    const imported = await api(
+      ctx.baseUrl,
+      '/api/auth/import',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          notes: 'Imported study plan',
+          courses: [{ id: 101, code: 'MAT201', title: 'Linear Algebra' }],
+          tasks: [
+            {
+              courseId: 101,
+              title: 'Solve matrix homework',
+              dueDate: '2026-12-28',
+              priority: 'Normal',
+              completed: 0,
+            },
+          ],
+        }),
+      },
+      token
+    );
+    assert.equal(imported.status, 200);
+    assert.equal(imported.body.importedCourses, 1);
+    assert.equal(imported.body.importedTasks, 1);
+    assert.equal(imported.body.user.notes, 'Imported study plan');
+
+    // Clean up imported test data so subsequent empty-list test stays deterministic
+    const importedTasksRes = await api(ctx.baseUrl, '/api/tasks', {}, token);
+    for (const t of importedTasksRes.body) {
+      await api(ctx.baseUrl, `/api/tasks/${t.id}`, { method: 'DELETE' }, token);
+    }
+    const importedCoursesRes = await api(ctx.baseUrl, '/api/courses', {}, token);
+    for (const c of importedCoursesRes.body) {
+      await api(ctx.baseUrl, `/api/courses/${c.id}`, { method: 'DELETE' }, token);
+    }
   });
 
   it('starts with empty course and task lists and returns 404 for unknown routes', async () => {
