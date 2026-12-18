@@ -5,12 +5,17 @@ export default function FilterBar({
   onCourseFilterChange,
   stateFilter,
   onStateFilterChange,
+  sortBy,
+  onSortByChange,
   courses,
   onAddTask,
   onResetFilters,
 }) {
   const hasActiveFilters =
-    search.trim() !== '' || courseFilter !== 'all' || stateFilter !== 'All';
+    search.trim() !== '' ||
+    courseFilter !== 'all' ||
+    stateFilter !== 'All' ||
+    sortBy !== 'dueDateAsc';
 
   return (
     <section className="filter-bar" aria-label="Task search and filters">
@@ -52,6 +57,20 @@ export default function FilterBar({
           <option value="Pending">Pending</option>
           <option value="Completed">Completed</option>
           <option value="Overdue">Overdue</option>
+        </select>
+      </div>
+
+      <div className="filter-field">
+        <label htmlFor="task-sort-by">Sort by</label>
+        <select
+          id="task-sort-by"
+          value={sortBy}
+          onChange={(e) => onSortByChange(e.target.value)}
+        >
+          <option value="dueDateAsc">Due date (soonest)</option>
+          <option value="dueDateDesc">Due date (latest)</option>
+          <option value="priorityDesc">Priority (high to low)</option>
+          <option value="titleAsc">Title (A–Z)</option>
         </select>
       </div>
 

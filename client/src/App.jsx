@@ -51,6 +51,7 @@ export default function App() {
   const [search, setSearch] = useState('');
   const [courseFilter, setCourseFilter] = useState('all');
   const [stateFilter, setStateFilter] = useState('All');
+  const [sortBy, setSortBy] = useState('dueDateAsc');
 
   const [taskForm, setTaskForm] = useState({
     open: false,
@@ -218,34 +219,51 @@ export default function App() {
 
   const filteredTasks = useMemo(() => {
     const normalizedSearch = search.trim().toLowerCase();
+    const priorityRank = { High: 3, Normal: 2, Low: 1 };
 
-    return tasks.filter((task) => {
-      if (
-        normalizedSearch &&
-        !task.title.toLowerCase().includes(normalizedSearch)
-      ) {
-        return false;
-      }
+    return tasks
+      .filter((task) => {
+        if (
+          normalizedSearch &&
+          !task.title.toLowerCase().includes(normalizedSearch)
+        ) {
+          return false;
+        }
 
-      if (courseFilter !== 'all' && String(task.courseId) !== courseFilter) {
-        return false;
-      }
+        if (courseFilter !== 'all' && String(task.courseId) !== courseFilter) {
+          return false;
+        }
 
-      if (stateFilter === 'Pending' && task.completed) {
-        return false;
-      }
+        if (stateFilter === 'Pending' && task.completed) {
+          return false;
+        }
 
-      if (stateFilter === 'Completed' && !task.completed) {
-        return false;
-      }
+        if (stateFilter === 'Completed' && !task.completed) {
+          return false;
+        }
 
-      if (stateFilter === 'Overdue' && !isTaskOverdue(task, todayLocal)) {
-        return false;
-      }
+        if (stateFilter === 'Overdue' && !isTaskOverdue(task, todayLocal)) {
+          return false;
+        }
 
-      return true;
-    });
-  }, [tasks, search, courseFilter, stateFilter, todayLocal]);
+        return true;
+      })
+      .sort((a, b) => {
+        if (sortBy === 'dueDateDesc') {
+          return b.dueDate.localeCompare(a.dueDate) || b.id - a.id;
+        }
+        if (sortBy === 'priorityDesc') {
+          return (
+            (priorityRank[b.priority] || 0) - (priorityRank[a.priority] || 0) ||
+            a.dueDate.localeCompare(b.dueDate)
+          );
+        }
+        if (sortBy === 'titleAsc') {
+          return a.title.localeCompare(b.title);
+        }
+        return a.dueDate.localeCompare(b.dueDate) || a.id - b.id;
+      });
+  }, [tasks, search, courseFilter, stateFilter, sortBy, todayLocal]);
 
   function showSuccess(text) {
     setFeedback({ type: 'success', text });
@@ -278,6 +296,7 @@ export default function App() {
     setSearch('');
     setCourseFilter('all');
     setStateFilter('All');
+    setSortBy('dueDateAsc');
   }
 
   async function handleCreateCourse(payload) {
@@ -555,6 +574,8 @@ export default function App() {
                   onCourseFilterChange={setCourseFilter}
                   stateFilter={stateFilter}
                   onStateFilterChange={setStateFilter}
+                  sortBy={sortBy}
+                  onSortByChange={setSortBy}
                   courses={courses}
                   onAddTask={openAddTaskForm}
                   onResetFilters={resetFilters}

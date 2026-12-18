@@ -365,7 +365,7 @@ textarea {
   padding: 1rem 1.25rem;
   box-shadow: var(--shadow);
   display: grid;
-  grid-template-columns: minmax(200px, 1.4fr) minmax(160px, 1fr) minmax(140px, 0.8fr) auto;
+  grid-template-columns: minmax(180px, 1.3fr) minmax(150px, 1fr) minmax(130px, 0.8fr) minmax(160px, 0.9fr) auto;
   gap: 0.85rem;
   align-items: end;
 }
