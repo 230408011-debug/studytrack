@@ -9,6 +9,8 @@ StudyTrack is a local, single-user course and task tracker built for university 
 
 ## Features
 
+- **User Authentication (Login / Register):** Register a new account or sign in with email and password (salted `scrypt` password hashing and persistent SQLite sessions). Each user manages their own courses, tasks, and saved notes.
+- **Save Panel:** Dedicated Save Panel to write and save persistent study notes in SQLite with last-saved timestamp and unsaved-changes status, plus one-click JSON backup export of all saved courses, tasks, and notes.
 - **Courses:** Add, view, edit, and delete courses with a required code and title. Courses that still have tasks cannot be deleted until their tasks are removed (`409 Conflict`).
 - **Tasks:** Add and edit tasks with a title, existing course, due date (`YYYY-MM-DD`), priority (`Low`, `Normal`, or `High`), and an optional description.
 - **Task actions:** Mark tasks complete, reopen completed tasks, or delete tasks with a confirmation prompt (cancelling leaves the record unchanged).
@@ -91,7 +93,12 @@ All endpoints return JSON.
 
 | Method | Endpoint | Description | Status Codes |
 | ------ | -------- | ----------- | ------------ |
-| `GET` | `/api/courses` | List all courses with task counts | `200` |
+| `POST` | `/api/auth/register` | Create a new user account and start a session | `201`, `400`, `409` |
+| `POST` | `/api/auth/login` | Log in with email and password | `200`, `400`, `401` |
+| `GET` | `/api/auth/me` | Return the currently authenticated user | `200`, `401` |
+| `POST` | `/api/auth/logout` | End the current session | `200`, `401` |
+| `PUT` | `/api/auth/notes` | Save study notes in the Save Panel | `200`, `400`, `401` |
+| `GET` | `/api/courses` | List all courses with task counts | `200`, `401` |
 | `POST` | `/api/courses` | Create a course (`code`, `title`) | `201`, `400` |
 | `PUT` | `/api/courses/:id` | Update a course | `200`, `400`, `404` |
 | `DELETE` | `/api/courses/:id` | Delete a course (only if it has no tasks) | `200`, `400`, `404`, `409` |

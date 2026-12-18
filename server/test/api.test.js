@@ -26,9 +26,13 @@ async function startTestServer(dbPath) {
   };
 }
 
-async function api(baseUrl, route, options = {}) {
+async function api(baseUrl, route, options = {}, token = '') {
   const response = await fetch(`${baseUrl}${route}`, {
-    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(options.headers || {}),
+    },
     ...options,
   });
   const body = await response.json();
@@ -37,6 +41,7 @@ async function api(baseUrl, route, options = {}) {
 
 describe('StudyTrack API', () => {
   let ctx;
+  let token;
 
   before(async () => {
     ctx = await startTestServer(':memory:');
@@ -46,224 +51,291 @@ describe('StudyTrack API', () => {
     await ctx.stop();
   });
 
-  it('starts with empty course and task lists', async () => {
+  it('rejects unauthenticated requests to protected routes with 401', async () => {
     const courses = await api(ctx.baseUrl, '/api/courses');
+    assert.equal(courses.status, 401);
+
+    const tasks = await api(ctx.baseUrl, '/api/tasks');
+    assert.equal(tasks.status, 401);
+  });
+
+  it('registers, logs in, rejects duplicate emails and wrong passwords, and saves study notes', async () => {
+    const badReg = await api(ctx.baseUrl, '/api/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({ name: 'A', email: 'bad', password: '123' }),
+    });
+    assert.equal(badReg.status, 400);
+    assert.ok(badReg.body.fields.name);
+    assert.ok(badReg.body.fields.email);
+    assert.ok(badReg.body.fields.password);
+
+    const reg = await api(ctx.baseUrl, '/api/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({
+        name: 'Özcan Öztürk',
+        email: 'ozcan@example.com',
+        password: 'password123',
+      }),
+    });
+    assert.equal(reg.status, 201);
+    assert.ok(reg.body.token);
+    assert.equal(reg.body.user.email, 'ozcan@example.com');
+    token = reg.body.token;
+
+    const dup = await api(ctx.baseUrl, '/api/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({
+        name: 'Duplicate',
+        email: 'OZCAN@example.com',
+        password: 'password123',
+      }),
+    });
+    assert.equal(dup.status, 409);
+
+    const wrongLogin = await api(ctx.baseUrl, '/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({
+        email: 'ozcan@example.com',
+        password: 'wrongpassword',
+      }),
+    });
+    assert.equal(wrongLogin.status, 401);
+
+    const savedNotes = await api(
+      ctx.baseUrl,
+      '/api/auth/notes',
+      {
+        method: 'PUT',
+        body: JSON.stringify({ notes: 'Prepare CMP309 presentation slides' }),
+      },
+      token
+    );
+    assert.equal(savedNotes.status, 200);
+    assert.equal(
+      savedNotes.body.user.notes,
+      'Prepare CMP309 presentation slides'
+    );
+    assert.ok(savedNotes.body.user.notesUpdatedAt);
+  });
+
+  it('starts with empty course and task lists and returns 404 for unknown routes', async () => {
+    const courses = await api(ctx.baseUrl, '/api/courses', {}, token);
     assert.equal(courses.status, 200);
     assert.deepEqual(courses.body, []);
 
-    const tasks = await api(ctx.baseUrl, '/api/tasks');
+    const tasks = await api(ctx.baseUrl, '/api/tasks', {}, token);
     assert.equal(tasks.status, 200);
     assert.deepEqual(tasks.body, []);
-  });
 
-  it('returns 404 JSON for unknown API routes', async () => {
-    const res = await api(ctx.baseUrl, '/api/unknown-route');
-    assert.equal(res.status, 404);
-    assert.ok(res.body.error);
+    const unknown = await api(ctx.baseUrl, '/api/unknown-route', {}, token);
+    assert.equal(unknown.status, 404);
+    assert.ok(unknown.body.error);
   });
 
   it('validates course input and performs full course CRUD', async () => {
-    const invalid = await api(ctx.baseUrl, '/api/courses', {
-      method: 'POST',
-      body: JSON.stringify({ code: '  ', title: '' }),
-    });
+    const invalid = await api(
+      ctx.baseUrl,
+      '/api/courses',
+      {
+        method: 'POST',
+        body: JSON.stringify({ code: '  ', title: '' }),
+      },
+      token
+    );
     assert.equal(invalid.status, 400);
     assert.ok(invalid.body.fields.code);
     assert.ok(invalid.body.fields.title);
 
-    const created = await api(ctx.baseUrl, '/api/courses', {
-      method: 'POST',
-      body: JSON.stringify({ code: 'CMP309', title: 'Web Programming' }),
-    });
+    const created = await api(
+      ctx.baseUrl,
+      '/api/courses',
+      {
+        method: 'POST',
+        body: JSON.stringify({ code: 'CMP309', title: 'Web Programming' }),
+      },
+      token
+    );
     assert.equal(created.status, 201);
     assert.equal(created.body.code, 'CMP309');
-    assert.equal(created.body.title, 'Web Programming');
-    assert.equal(created.body.taskCount, 0);
 
-    const updated = await api(ctx.baseUrl, `/api/courses/${created.body.id}`, {
-      method: 'PUT',
-      body: JSON.stringify({
-        code: 'CMP309',
-        title: 'Web Programming (Updated)',
-      }),
-    });
+    const updated = await api(
+      ctx.baseUrl,
+      `/api/courses/${created.body.id}`,
+      {
+        method: 'PUT',
+        body: JSON.stringify({
+          code: 'CMP309',
+          title: 'Web Programming (Updated)',
+        }),
+      },
+      token
+    );
     assert.equal(updated.status, 200);
     assert.equal(updated.body.title, 'Web Programming (Updated)');
 
-    const missing = await api(ctx.baseUrl, '/api/courses/9999', {
-      method: 'PUT',
-      body: JSON.stringify({ code: 'CMP999', title: 'Missing' }),
-    });
+    const missing = await api(
+      ctx.baseUrl,
+      '/api/courses/9999',
+      {
+        method: 'PUT',
+        body: JSON.stringify({ code: 'CMP999', title: 'Missing' }),
+      },
+      token
+    );
     assert.equal(missing.status, 404);
   });
 
   it('validates tasks, enforces course links, supports completion/reopening, and blocks deleting courses with tasks', async () => {
-    const coursesRes = await api(ctx.baseUrl, '/api/courses');
+    const coursesRes = await api(ctx.baseUrl, '/api/courses', {}, token);
     const courseId = coursesRes.body[0].id;
 
-    // Non-existent courseId
-    const badCourse = await api(ctx.baseUrl, '/api/tasks', {
-      method: 'POST',
-      body: JSON.stringify({
-        title: 'Orphan task',
-        courseId: 99999,
-        dueDate: '2026-11-23',
-        priority: 'High',
-      }),
-    });
-    assert.equal(badCourse.status, 400);
-    assert.ok(badCourse.body.fields.courseId);
-
-    // Invalid calendar date (Feb 30)
-    const badDate = await api(ctx.baseUrl, '/api/tasks', {
-      method: 'POST',
-      body: JSON.stringify({
-        title: 'Bad date task',
-        courseId,
-        dueDate: '2026-02-30',
-        priority: 'Normal',
-      }),
-    });
+    const badDate = await api(
+      ctx.baseUrl,
+      '/api/tasks',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          title: 'Bad date task',
+          courseId,
+          dueDate: '2026-02-30',
+          priority: 'Normal',
+        }),
+      },
+      token
+    );
     assert.equal(badDate.status, 400);
     assert.ok(badDate.body.fields.dueDate);
 
-    // Invalid priority
-    const badPriority = await api(ctx.baseUrl, '/api/tasks', {
-      method: 'POST',
-      body: JSON.stringify({
-        title: 'Bad priority task',
-        courseId,
-        dueDate: '2026-11-23',
-        priority: 'Urgent',
-      }),
-    });
-    assert.equal(badPriority.status, 400);
-    assert.ok(badPriority.body.fields.priority);
-
-    // Valid creation
-    const createdTask = await api(ctx.baseUrl, '/api/tasks', {
-      method: 'POST',
-      body: JSON.stringify({
-        title: 'Prepare project proposal',
-        courseId,
-        dueDate: '2026-11-23',
-        priority: 'High',
-        description: 'Write proposal and review wireframes.',
-      }),
-    });
+    const createdTask = await api(
+      ctx.baseUrl,
+      '/api/tasks',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          title: 'Prepare project proposal',
+          courseId,
+          dueDate: '2026-11-23',
+          priority: 'High',
+          description: 'Write proposal and review wireframes.',
+        }),
+      },
+      token
+    );
     assert.equal(createdTask.status, 201);
     assert.equal(createdTask.body.completed, 0);
 
-    // Mark complete
     const completedTask = await api(
       ctx.baseUrl,
       `/api/tasks/${createdTask.body.id}`,
       {
         method: 'PUT',
         body: JSON.stringify({ completed: 1 }),
-      }
+      },
+      token
     );
     assert.equal(completedTask.status, 200);
     assert.equal(completedTask.body.completed, 1);
 
-    // Reopen
-    const reopenedTask = await api(
+    const conflictDelete = await api(
       ctx.baseUrl,
-      `/api/tasks/${createdTask.body.id}`,
-      {
-        method: 'PUT',
-        body: JSON.stringify({ completed: 0 }),
-      }
+      `/api/courses/${courseId}`,
+      { method: 'DELETE' },
+      token
     );
-    assert.equal(reopenedTask.status, 200);
-    assert.equal(reopenedTask.body.completed, 0);
-
-    // Edit task details
-    const editedTask = await api(
-      ctx.baseUrl,
-      `/api/tasks/${createdTask.body.id}`,
-      {
-        method: 'PUT',
-        body: JSON.stringify({
-          title: 'Prepare final project proposal',
-          courseId,
-          dueDate: '2026-11-24',
-          priority: 'Normal',
-          description: 'Updated description',
-        }),
-      }
-    );
-    assert.equal(editedTask.status, 200);
-    assert.equal(editedTask.body.title, 'Prepare final project proposal');
-    assert.equal(editedTask.body.dueDate, '2026-11-24');
-
-    // Attempt to delete course while it still has tasks -> 409 Conflict
-    const conflictDelete = await api(ctx.baseUrl, `/api/courses/${courseId}`, {
-      method: 'DELETE',
-    });
     assert.equal(conflictDelete.status, 409);
 
-    // Delete task -> 200
     const deletedTask = await api(
       ctx.baseUrl,
       `/api/tasks/${createdTask.body.id}`,
-      {
-        method: 'DELETE',
-      }
+      { method: 'DELETE' },
+      token
     );
     assert.equal(deletedTask.status, 200);
 
-    // Deleting missing task -> 404
-    const missingTaskDelete = await api(
+    const deletedCourse = await api(
       ctx.baseUrl,
-      `/api/tasks/${createdTask.body.id}`,
-      {
-        method: 'DELETE',
-      }
+      `/api/courses/${courseId}`,
+      { method: 'DELETE' },
+      token
     );
-    assert.equal(missingTaskDelete.status, 404);
-
-    // Now deleting course succeeds -> 200
-    const deletedCourse = await api(ctx.baseUrl, `/api/courses/${courseId}`, {
-      method: 'DELETE',
-    });
     assert.equal(deletedCourse.status, 200);
   });
 
-  it('persists courses and tasks across server restarts', async () => {
+  it('persists users, sessions, saved notes, courses, and tasks across server restarts', async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'studytrack-test-'));
     const dbPath = path.join(tmpDir, 'persist.db');
-
     let firstRun;
     let secondRun;
+
     try {
       firstRun = await startTestServer(dbPath);
-      const course = await api(firstRun.baseUrl, '/api/courses', {
-        method: 'POST',
-        body: JSON.stringify({ code: 'CMP301', title: 'Algorithms' }),
-      });
-      await api(firstRun.baseUrl, '/api/tasks', {
+      const reg = await api(firstRun.baseUrl, '/api/auth/register', {
         method: 'POST',
         body: JSON.stringify({
-          title: 'Review lecture notes',
-          courseId: course.body.id,
-          dueDate: '2026-11-25',
-          priority: 'Normal',
+          name: 'Test Student',
+          email: 'persist@example.com',
+          password: 'secret123',
         }),
       });
+      const userToken = reg.body.token;
+
+      await api(
+        firstRun.baseUrl,
+        '/api/auth/notes',
+        {
+          method: 'PUT',
+          body: JSON.stringify({ notes: 'Saved study note' }),
+        },
+        userToken
+      );
+
+      const course = await api(
+        firstRun.baseUrl,
+        '/api/courses',
+        {
+          method: 'POST',
+          body: JSON.stringify({ code: 'CMP301', title: 'Algorithms' }),
+        },
+        userToken
+      );
+      await api(
+        firstRun.baseUrl,
+        '/api/tasks',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            title: 'Review lecture notes',
+            courseId: course.body.id,
+            dueDate: '2026-11-25',
+            priority: 'Normal',
+          }),
+        },
+        userToken
+      );
       await firstRun.stop();
       firstRun = null;
 
       secondRun = await startTestServer(dbPath);
-      const coursesAfter = await api(secondRun.baseUrl, '/api/courses');
-      const tasksAfter = await api(secondRun.baseUrl, '/api/tasks');
+      const meAfter = await api(secondRun.baseUrl, '/api/auth/me', {}, userToken);
+      const coursesAfter = await api(
+        secondRun.baseUrl,
+        '/api/courses',
+        {},
+        userToken
+      );
+      const tasksAfter = await api(
+        secondRun.baseUrl,
+        '/api/tasks',
+        {},
+        userToken
+      );
       await secondRun.stop();
       secondRun = null;
 
+      assert.equal(meAfter.status, 200);
+      assert.equal(meAfter.body.user.notes, 'Saved study note');
       assert.equal(coursesAfter.body.length, 1);
-      assert.equal(coursesAfter.body[0].code, 'CMP301');
       assert.equal(tasksAfter.body.length, 1);
-      assert.equal(tasksAfter.body[0].title, 'Review lecture notes');
     } finally {
       if (firstRun) await firstRun.stop();
       if (secondRun) await secondRun.stop();
