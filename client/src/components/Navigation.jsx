@@ -2,9 +2,15 @@ const NAV_ITEMS = [
   { id: 'dashboard', label: 'Dashboard' },
   { id: 'courses', label: 'Courses' },
   { id: 'tasks', label: 'Tasks' },
+  { id: 'save', label: 'Save Panel' },
 ];
 
-export default function Navigation({ activeView, onSelectView }) {
+export default function Navigation({
+  activeView,
+  onSelectView,
+  user,
+  onLogout,
+}) {
   return (
     <header className="app-header">
       <div className="container header-inner">
@@ -37,6 +43,21 @@ export default function Navigation({ activeView, onSelectView }) {
             );
           })}
         </nav>
+
+        {user && (
+          <div className="user-bar">
+            <span className="user-name" title={user.email}>
+              {user.name}
+            </span>
+            <button
+              type="button"
+              className="btn btn-small btn-ghost"
+              onClick={onLogout}
+            >
+              Log out
+            </button>
+          </div>
+        )}
       </div>
     </header>
   );

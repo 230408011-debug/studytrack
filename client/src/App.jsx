@@ -5,77 +5,154 @@ import {
   deleteCourse,
   deleteTask,
   fetchCourses,
+  fetchCurrentUser,
   fetchTasks,
+  getAuthToken,
+  loginUser,
+  logoutUser,
+  registerUser,
+  saveUserNotes,
+  setAuthToken,
   toggleTaskCompleted,
   updateCourse,
   updateTask,
 } from './api.js';
+import AuthPanel from './components/AuthPanel.jsx';
 import ConfirmDialog from './components/ConfirmDialog.jsx';
 import CourseList from './components/CourseList.jsx';
 import FilterBar from './components/FilterBar.jsx';
 import Navigation from './components/Navigation.jsx';
+import SavePanel from './components/SavePanel.jsx';
 import SummaryCard from './components/SummaryCard.jsx';
 import TaskForm from './components/TaskForm.jsx';
 import TaskList from './components/TaskList.jsx';
 import { getTodayLocalDate, isTaskOverdue } from './utils/dates.js';
 
 export default function App() {
+  const [user, setUser] = useState(null);
+  const [authChecking, setAuthChecking] = useState(true);
+
   const [activeView, setActiveView] = useState('dashboard');
   const [courses, setCourses] = useState([]);
   const [tasks, setTasks] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState('');
   const [feedback, setFeedback] = useState(null);
 
-  // Filters for Tasks view
   const [search, setSearch] = useState('');
   const [courseFilter, setCourseFilter] = useState('all');
   const [stateFilter, setStateFilter] = useState('All');
 
-  // Shared Add / Edit Task modal state
   const [taskForm, setTaskForm] = useState({
     open: false,
     mode: 'add',
     task: null,
   });
 
-  // Confirmation modal state
   const [confirmState, setConfirmState] = useState(null);
   const [confirmBusy, setConfirmBusy] = useState(false);
 
-  // Per-row busy indicators
   const [busyTaskId, setBusyTaskId] = useState(null);
   const [busyCourseId, setBusyCourseId] = useState(null);
 
   const todayLocal = getTodayLocalDate();
 
-  const loadData = useCallback(async ({ silent = false } = {}) => {
-    if (!silent) {
-      setLoading(true);
-    }
+  const clearSessionState = useCallback(() => {
+    setAuthToken('');
+    setUser(null);
+    setCourses([]);
+    setTasks([]);
+    setActiveView('dashboard');
+    setFeedback(null);
     setLoadError('');
-    try {
-      const [coursesData, tasksData] = await Promise.all([
-        fetchCourses(),
-        fetchTasks(),
-      ]);
-      setCourses(coursesData);
-      setTasks(tasksData);
-    } catch (err) {
-      setLoadError(
-        (err && err.message) ||
-          'Unable to load courses and tasks from the server.'
-      );
-    } finally {
+    setConfirmState(null);
+    setTaskForm({ open: false, mode: 'add', task: null });
+  }, []);
+
+  const loadData = useCallback(
+    async ({ silent = false } = {}) => {
       if (!silent) {
-        setLoading(false);
+        setLoading(true);
+      }
+      setLoadError('');
+      try {
+        const [coursesData, tasksData] = await Promise.all([
+          fetchCourses(),
+          fetchTasks(),
+        ]);
+        setCourses(coursesData);
+        setTasks(tasksData);
+      } catch (err) {
+        if (err && err.status === 401) {
+          clearSessionState();
+          return;
+        }
+        setLoadError(
+          (err && err.message) ||
+            'Unable to load courses and tasks from the server.'
+        );
+      } finally {
+        if (!silent) {
+          setLoading(false);
+        }
+      }
+    },
+    [clearSessionState]
+  );
+
+  useEffect(() => {
+    async function restoreSession() {
+      const token = getAuthToken();
+      if (!token) {
+        setAuthChecking(false);
+        return;
+      }
+      try {
+        const res = await fetchCurrentUser();
+        setUser(res.user);
+      } catch {
+        setAuthToken('');
+        setUser(null);
+      } finally {
+        setAuthChecking(false);
       }
     }
+    restoreSession();
   }, []);
 
   useEffect(() => {
-    loadData();
-  }, [loadData]);
+    if (user) {
+      loadData();
+    }
+  }, [user, loadData]);
+
+  async function handleLogin(payload) {
+    const res = await loginUser(payload);
+    setAuthToken(res.token);
+    setUser(res.user);
+  }
+
+  async function handleRegister(payload) {
+    const res = await registerUser(payload);
+    setAuthToken(res.token);
+    setUser(res.user);
+  }
+
+  async function handleLogout() {
+    try {
+      await logoutUser();
+    } catch {
+      // Clear local session even if server logout fails
+    }
+    clearSessionState();
+  }
+
+  async function handleSaveNotes(nextNotes) {
+    setFeedback(null);
+    const res = await saveUserNotes(nextNotes);
+    setUser(res.user);
+    showSuccess('Study notes saved to SQLite.');
+  }
 
   const courseById = useMemo(() => {
     const map = new Map();
@@ -290,6 +367,21 @@ export default function App() {
     }
   }
 
+  if (authChecking) {
+    return (
+      <div className="auth-page">
+        <div className="loading-state" role="status" aria-live="polite">
+          <div className="spinner" aria-hidden="true" />
+          <p>Checking your session...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <AuthPanel onLogin={handleLogin} onRegister={handleRegister} />;
+  }
+
   const hasActiveFilters =
     search.trim() !== '' || courseFilter !== 'all' || stateFilter !== 'All';
 
@@ -297,6 +389,8 @@ export default function App() {
     <div className="app-shell">
       <Navigation
         activeView={activeView}
+        user={user}
+        onLogout={handleLogout}
         onSelectView={(view) => {
           setActiveView(view);
           setFeedback(null);
@@ -479,6 +573,15 @@ export default function App() {
                   />
                 </section>
               </div>
+            )}
+
+            {activeView === 'save' && (
+              <SavePanel
+                user={user}
+                courses={courses}
+                tasks={tasks}
+                onSaveNotes={handleSaveNotes}
+              />
             )}
           </>
         )}

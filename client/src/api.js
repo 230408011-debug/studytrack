@@ -1,3 +1,5 @@
+const TOKEN_KEY = 'studytrack_token';
+
 export class ApiError extends Error {
   constructor(message, { status = 0, fields = null } = {}) {
     super(message);
@@ -7,15 +9,39 @@ export class ApiError extends Error {
   }
 }
 
+export function getAuthToken() {
+  try {
+    return localStorage.getItem(TOKEN_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function setAuthToken(token) {
+  try {
+    if (token) {
+      localStorage.setItem(TOKEN_KEY, token);
+    } else {
+      localStorage.removeItem(TOKEN_KEY);
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 async function request(url, options = {}) {
+  const token = getAuthToken();
+  const headers = {
+    'Content-Type': 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(options.headers || {}),
+  };
+
   let response;
   try {
     response = await fetch(url, {
-      headers: {
-        'Content-Type': 'application/json',
-        ...(options.headers || {}),
-      },
       ...options,
+      headers,
     });
   } catch {
     throw new ApiError(
@@ -45,6 +71,37 @@ async function request(url, options = {}) {
   }
 
   return data;
+}
+
+export function registerUser(payload) {
+  return request('/api/auth/register', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function loginUser(payload) {
+  return request('/api/auth/login', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function fetchCurrentUser() {
+  return request('/api/auth/me');
+}
+
+export function logoutUser() {
+  return request('/api/auth/logout', {
+    method: 'POST',
+  });
+}
+
+export function saveUserNotes(notes) {
+  return request('/api/auth/notes', {
+    method: 'PUT',
+    body: JSON.stringify({ notes }),
+  });
 }
 
 export function fetchCourses() {
