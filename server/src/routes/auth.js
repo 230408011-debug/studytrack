@@ -5,6 +5,12 @@ import {
   hashPassword,
   verifyPassword,
 } from '../middleware/auth.js';
+import {
+  isValidDateString,
+  normalizeCompleted,
+  VALID_PRIORITIES,
+  validateCourseInput,
+} from '../validation.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -173,6 +179,110 @@ export function createAuthRouter(db) {
     );
 
     return res.status(200).json({ user: sanitizeUser(updated) });
+  });
+
+  router.post('/import', requireAuth, async (req, res) => {
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const incomingCourses = Array.isArray(body.courses) ? body.courses : [];
+    const incomingTasks = Array.isArray(body.tasks) ? body.tasks : [];
+
+    if (
+      incomingCourses.length === 0 &&
+      incomingTasks.length === 0 &&
+      typeof body.notes !== 'string'
+    ) {
+      return res.status(400).json({
+        error: 'Backup file does not contain courses, tasks, or notes to import.',
+      });
+    }
+
+    const courseIdMap = new Map();
+    let importedCourses = 0;
+
+    for (const rawCourse of incomingCourses) {
+      const validated = validateCourseInput(rawCourse);
+      if (!validated.valid) continue;
+
+      const existing = await db.get(
+        'SELECT id FROM courses WHERE userId = ? AND code = ? AND title = ?',
+        [req.user.id, validated.data.code, validated.data.title]
+      );
+
+      if (existing) {
+        if (rawCourse && rawCourse.id !== undefined) {
+          courseIdMap.set(String(rawCourse.id), existing.id);
+        }
+        continue;
+      }
+
+      const inserted = await db.run(
+        'INSERT INTO courses (userId, code, title) VALUES (?, ?, ?)',
+        [req.user.id, validated.data.code, validated.data.title]
+      );
+      importedCourses += 1;
+      if (rawCourse && rawCourse.id !== undefined) {
+        courseIdMap.set(String(rawCourse.id), inserted.lastID);
+      }
+    }
+
+    let importedTasks = 0;
+    for (const rawTask of incomingTasks) {
+      if (!rawTask || typeof rawTask !== 'object') continue;
+      const title = typeof rawTask.title === 'string' ? rawTask.title.trim() : '';
+      const dueDate =
+        typeof rawTask.dueDate === 'string' ? rawTask.dueDate.trim() : '';
+      const priority =
+        typeof rawTask.priority === 'string' ? rawTask.priority.trim() : '';
+      const description =
+        typeof rawTask.description === 'string' ? rawTask.description.trim() : '';
+      const completedRes = normalizeCompleted(rawTask.completed);
+      const mappedCourseId = courseIdMap.get(String(rawTask.courseId));
+
+      if (
+        !title ||
+        !mappedCourseId ||
+        !isValidDateString(dueDate) ||
+        !VALID_PRIORITIES.includes(priority) ||
+        !completedRes.valid
+      ) {
+        continue;
+      }
+
+      await db.run(
+        `
+          INSERT INTO tasks (userId, courseId, title, description, dueDate, priority, completed)
+          VALUES (?, ?, ?, ?, ?, ?, ?)
+        `,
+        [
+          req.user.id,
+          mappedCourseId,
+          title,
+          description,
+          dueDate,
+          priority,
+          completedRes.value,
+        ]
+      );
+      importedTasks += 1;
+    }
+
+    if (typeof body.notes === 'string' && body.notes.length <= 10000) {
+      await db.run(
+        'UPDATE users SET notes = ?, notesUpdatedAt = ? WHERE id = ?',
+        [body.notes, new Date().toISOString(), req.user.id]
+      );
+    }
+
+    const updatedUser = await db.get(
+      'SELECT id, name, email, notes, notesUpdatedAt, createdAt FROM users WHERE id = ?',
+      [req.user.id]
+    );
+
+    return res.status(200).json({
+      importedCourses,
+      importedTasks,
+      user: sanitizeUser(updatedUser),
+    });
   });
 
   return router;
