@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import BrandLogo from './BrandLogo.jsx';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -86,13 +87,8 @@ export default function AuthPanel({ onLogin, onRegister }) {
     <div className="auth-page">
       <div className="auth-card">
         <div className="auth-brand">
-          <span className="brand-mark" aria-hidden="true">
-            ST
-          </span>
-          <div>
-            <h1 className="auth-title">StudyTrack</h1>
-            <p className="auth-subtitle">Course and Task Tracker</p>
-          </div>
+          <BrandLogo size="lg" />
+          <p className="auth-subtitle">Course and Task Tracker</p>
         </div>
 
         <div className="auth-tabs" role="tablist" aria-label="Authentication mode">

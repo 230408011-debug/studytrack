@@ -1,3 +1,5 @@
+import BrandLogo from './BrandLogo.jsx';
+
 const NAV_ITEMS = [
   { id: 'dashboard', label: 'Dashboard' },
   { id: 'courses', label: 'Courses' },
@@ -22,11 +24,9 @@ export default function Navigation({
             type="button"
             className="brand-button"
             onClick={() => onSelectView('dashboard')}
+            aria-label="StudyTrack Dashboard"
           >
-            <span className="brand-mark" aria-hidden="true">
-              ST
-            </span>
-            <span className="brand-text">StudyTrack</span>
+            <BrandLogo size="md" />
           </button>
         </div>
 

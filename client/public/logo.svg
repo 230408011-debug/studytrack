@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="st-bg" x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3b82f6" />
+      <stop offset="100%" stop-color="#1d4ed8" />
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="56" height="56" rx="14" fill="url(#st-bg)" />
+  <!-- Corner viewfinder brackets -->
+  <path d="M16 23V18.5C16 17.12 17.12 16 18.5 16H23" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M41 16H45.5C46.88 16 48 17.12 48 18.5V23" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M16 41V45.5C16 46.88 17.12 48 18.5 48H23" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M41 48H45.5C46.88 48 48 46.88 48 45.5V41" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+  <!-- Ascending progress bars -->
+  <rect x="22" y="34" width="4.5" height="9" rx="2.25" fill="#ffffff" />
+  <rect x="29.75" y="28" width="4.5" height="15" rx="2.25" fill="#ffffff" />
+  <rect x="37.5" y="21" width="4.5" height="22" rx="2.25" fill="#ffffff" />
+</svg>

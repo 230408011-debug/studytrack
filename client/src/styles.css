@@ -1245,3 +1245,49 @@ textarea {
   font-weight: 700;
   color: var(--text);
 }
+
+/* Custom Brand Logo */
+.brand-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.brand-logo-icon {
+  display: block;
+  border-radius: 9px;
+  flex-shrink: 0;
+}
+
+.brand-wordmark {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.brand-logo-md .brand-wordmark {
+  font-size: 1.32rem;
+}
+
+.brand-logo-lg .brand-wordmark {
+  font-size: 1.7rem;
+}
+
+.brand-word-study {
+  color: var(--text);
+}
+
+.brand-word-track {
+  color: #2563eb;
+}
+
+[data-theme='dark'] .brand-word-track {
+  color: #3b82f6;
+}
+
+.auth-brand {
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.35rem;
+}
