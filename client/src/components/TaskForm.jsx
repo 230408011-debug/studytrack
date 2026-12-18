@@ -1,5 +1,9 @@
 import { useEffect, useState } from 'react';
-import { getTodayLocalDate, isValidDateString } from '../utils/dates.js';
+import {
+  addDaysToLocalDate,
+  getTodayLocalDate,
+  isValidDateString,
+} from '../utils/dates.js';
 
 const PRIORITIES = ['Low', 'Normal', 'High'];
 
@@ -248,6 +252,40 @@ export default function TaskForm({
                   }
                   disabled={submitting}
                 />
+                <div className="date-presets" aria-label="Quick due date presets">
+                  <button
+                    type="button"
+                    className="preset-chip"
+                    disabled={submitting}
+                    onClick={() => handleChange('dueDate', addDaysToLocalDate(0))}
+                  >
+                    Today
+                  </button>
+                  <button
+                    type="button"
+                    className="preset-chip"
+                    disabled={submitting}
+                    onClick={() => handleChange('dueDate', addDaysToLocalDate(1))}
+                  >
+                    Tomorrow
+                  </button>
+                  <button
+                    type="button"
+                    className="preset-chip"
+                    disabled={submitting}
+                    onClick={() => handleChange('dueDate', addDaysToLocalDate(3))}
+                  >
+                    +3 days
+                  </button>
+                  <button
+                    type="button"
+                    className="preset-chip"
+                    disabled={submitting}
+                    onClick={() => handleChange('dueDate', addDaysToLocalDate(7))}
+                  >
+                    +1 week
+                  </button>
+                </div>
                 {fieldErrors.dueDate && (
                   <p
                     id="task-due-date-error"

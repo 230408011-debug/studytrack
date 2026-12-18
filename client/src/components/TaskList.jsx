@@ -38,6 +38,9 @@ export default function TaskList({
                   <span className={`badge badge-state-${state.toLowerCase()}`}>
                     {state}
                   </span>
+                  {!task.completed && task.dueDate === todayLocal && (
+                    <span className="badge badge-due-today">Due today</span>
+                  )}
                 </div>
                 <div className="compact-task-meta">
                   <span>{course ? course.code : 'Unknown course'}</span>
@@ -109,6 +112,9 @@ export default function TaskList({
                       >
                         {state}
                       </span>
+                      {!task.completed && task.dueDate === todayLocal && (
+                        <span className="badge badge-due-today">Due today</span>
+                      )}
                     </div>
                     {task.description && (
                       <p className="task-description">{task.description}</p>
