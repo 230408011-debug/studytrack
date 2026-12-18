@@ -104,6 +104,13 @@ export function saveUserNotes(notes) {
   });
 }
 
+export function importBackup(payload) {
+  return request('/api/auth/import', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
 export function fetchCourses() {
   return request('/api/courses');
 }

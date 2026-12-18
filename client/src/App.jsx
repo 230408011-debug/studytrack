@@ -8,6 +8,7 @@ import {
   fetchCurrentUser,
   fetchTasks,
   getAuthToken,
+  importBackup,
   loginUser,
   logoutUser,
   registerUser,
@@ -172,6 +173,16 @@ export default function App() {
     const res = await saveUserNotes(nextNotes);
     setUser(res.user);
     showSuccess('Study notes saved to SQLite.');
+  }
+
+  async function handleImportBackup(payload) {
+    setFeedback(null);
+    const res = await importBackup(payload);
+    setUser(res.user);
+    await loadData({ silent: true });
+    showSuccess(
+      `Backup imported: ${res.importedCourses} course(s) and ${res.importedTasks} task(s) added.`
+    );
   }
 
   const courseById = useMemo(() => {
@@ -669,6 +680,7 @@ export default function App() {
                 courses={courses}
                 tasks={tasks}
                 onSaveNotes={handleSaveNotes}
+                onImportBackup={handleImportBackup}
               />
             )}
           </>

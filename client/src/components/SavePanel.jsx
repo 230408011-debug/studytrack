@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 function formatSavedTime(iso) {
   if (!iso) return 'Not saved yet';
@@ -7,10 +7,19 @@ function formatSavedTime(iso) {
   return date.toLocaleString();
 }
 
-export default function SavePanel({ user, courses, tasks, onSaveNotes }) {
+export default function SavePanel({
+  user,
+  courses,
+  tasks,
+  onSaveNotes,
+  onImportBackup,
+}) {
   const [notes, setNotes] = useState(user.notes || '');
   const [saving, setSaving] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [error, setError] = useState('');
+  const [importError, setImportError] = useState('');
+  const fileInputRef = useRef(null);
 
   useEffect(() => {
     setNotes(user.notes || '');
@@ -52,6 +61,28 @@ export default function SavePanel({ user, courses, tasks, onSaveNotes }) {
     link.download = `studytrack-backup-${new Date().toISOString().slice(0, 10)}.json`;
     link.click();
     URL.revokeObjectURL(url);
+  }
+
+  async function handleFileSelect(event) {
+    const file = event.target.files && event.target.files[0];
+    event.target.value = '';
+    if (!file) return;
+
+    setImportError('');
+    setImporting(true);
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      await onImportBackup(parsed);
+    } catch (err) {
+      setImportError(
+        err instanceof SyntaxError
+          ? 'Selected file is not valid JSON.'
+          : (err && err.message) || 'Could not import backup file.'
+      );
+    } finally {
+      setImporting(false);
+    }
   }
 
   return (
@@ -133,14 +164,38 @@ export default function SavePanel({ user, courses, tasks, onSaveNotes }) {
               Signed in as <strong>{user.name}</strong> ({user.email})
             </p>
           </div>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={handleExportJson}
-          >
-            Download Backup (.json)
-          </button>
+          <div className="form-actions">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".json,application/json"
+              className="sr-only"
+              onChange={handleFileSelect}
+              aria-label="Import StudyTrack JSON backup"
+            />
+            <button
+              type="button"
+              className="btn btn-ghost"
+              disabled={importing}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              {importing ? 'Importing...' : 'Import Backup (.json)'}
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={handleExportJson}
+            >
+              Download Backup (.json)
+            </button>
+          </div>
         </div>
+
+        {importError && (
+          <div className="alert alert-error" role="alert">
+            {importError}
+          </div>
+        )}
 
         <div className="save-stats-grid">
           <div className="save-stat-box">
