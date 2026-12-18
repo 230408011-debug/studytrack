@@ -23,6 +23,7 @@ import CourseList from './components/CourseList.jsx';
 import FilterBar from './components/FilterBar.jsx';
 import Navigation from './components/Navigation.jsx';
 import SavePanel from './components/SavePanel.jsx';
+import StudyTimer from './components/StudyTimer.jsx';
 import SummaryCard from './components/SummaryCard.jsx';
 import TaskForm from './components/TaskForm.jsx';
 import TaskList from './components/TaskList.jsx';
@@ -593,6 +594,8 @@ export default function App() {
                     onDelete={requestDeleteTask}
                   />
                 </section>
+
+                <StudyTimer tasks={tasks} />
               </div>
             )}
 
