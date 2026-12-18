@@ -4,18 +4,22 @@ import { parsePositiveIntId, validateCourseInput } from '../validation.js';
 export function createCoursesRouter(db) {
   const router = Router();
 
-  router.get('/', async (_req, res) => {
-    const courses = await db.all(`
-      SELECT
-        c.id,
-        c.code,
-        c.title,
-        COUNT(t.id) AS taskCount
-      FROM courses c
-      LEFT JOIN tasks t ON t.courseId = c.id
-      GROUP BY c.id
-      ORDER BY c.code COLLATE NOCASE ASC, c.id ASC
-    `);
+  router.get('/', async (req, res) => {
+    const courses = await db.all(
+      `
+        SELECT
+          c.id,
+          c.code,
+          c.title,
+          COUNT(t.id) AS taskCount
+        FROM courses c
+        LEFT JOIN tasks t ON t.courseId = c.id AND t.userId = c.userId
+        WHERE c.userId = ?
+        GROUP BY c.id
+        ORDER BY c.code COLLATE NOCASE ASC, c.id ASC
+      `,
+      [req.user.id]
+    );
     res.status(200).json(courses);
   });
 
@@ -33,11 +37,11 @@ export function createCoursesRouter(db) {
           c.title,
           COUNT(t.id) AS taskCount
         FROM courses c
-        LEFT JOIN tasks t ON t.courseId = c.id
-        WHERE c.id = ?
+        LEFT JOIN tasks t ON t.courseId = c.id AND t.userId = c.userId
+        WHERE c.id = ? AND c.userId = ?
         GROUP BY c.id
       `,
-      [id]
+      [id, req.user.id]
     );
 
     if (!course) {
@@ -58,8 +62,8 @@ export function createCoursesRouter(db) {
 
     const { code, title } = validation.data;
     const result = await db.run(
-      'INSERT INTO courses (code, title) VALUES (?, ?)',
-      [code, title]
+      'INSERT INTO courses (userId, code, title) VALUES (?, ?, ?)',
+      [req.user.id, code, title]
     );
 
     return res.status(201).json({
@@ -76,7 +80,10 @@ export function createCoursesRouter(db) {
       return res.status(400).json({ error: 'Invalid course ID.' });
     }
 
-    const existing = await db.get('SELECT id FROM courses WHERE id = ?', [id]);
+    const existing = await db.get(
+      'SELECT id FROM courses WHERE id = ? AND userId = ?',
+      [id, req.user.id]
+    );
     if (!existing) {
       return res.status(404).json({ error: 'Course not found.' });
     }
@@ -90,11 +97,10 @@ export function createCoursesRouter(db) {
     }
 
     const { code, title } = validation.data;
-    await db.run('UPDATE courses SET code = ?, title = ? WHERE id = ?', [
-      code,
-      title,
-      id,
-    ]);
+    await db.run(
+      'UPDATE courses SET code = ?, title = ? WHERE id = ? AND userId = ?',
+      [code, title, id, req.user.id]
+    );
 
     const updated = await db.get(
       `
@@ -104,11 +110,11 @@ export function createCoursesRouter(db) {
           c.title,
           COUNT(t.id) AS taskCount
         FROM courses c
-        LEFT JOIN tasks t ON t.courseId = c.id
-        WHERE c.id = ?
+        LEFT JOIN tasks t ON t.courseId = c.id AND t.userId = c.userId
+        WHERE c.id = ? AND c.userId = ?
         GROUP BY c.id
       `,
-      [id]
+      [id, req.user.id]
     );
 
     return res.status(200).json(updated);
@@ -120,14 +126,17 @@ export function createCoursesRouter(db) {
       return res.status(400).json({ error: 'Invalid course ID.' });
     }
 
-    const existing = await db.get('SELECT id FROM courses WHERE id = ?', [id]);
+    const existing = await db.get(
+      'SELECT id FROM courses WHERE id = ? AND userId = ?',
+      [id, req.user.id]
+    );
     if (!existing) {
       return res.status(404).json({ error: 'Course not found.' });
     }
 
     const taskRef = await db.get(
-      'SELECT COUNT(*) AS count FROM tasks WHERE courseId = ?',
-      [id]
+      'SELECT COUNT(*) AS count FROM tasks WHERE courseId = ? AND userId = ?',
+      [id, req.user.id]
     );
     if (taskRef.count > 0) {
       return res.status(409).json({
@@ -136,7 +145,10 @@ export function createCoursesRouter(db) {
       });
     }
 
-    await db.run('DELETE FROM courses WHERE id = ?', [id]);
+    await db.run('DELETE FROM courses WHERE id = ? AND userId = ?', [
+      id,
+      req.user.id,
+    ]);
     return res.status(200).json({ message: 'Course deleted.', id });
   });
 

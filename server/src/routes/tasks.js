@@ -8,19 +8,23 @@ import {
 export function createTasksRouter(db) {
   const router = Router();
 
-  router.get('/', async (_req, res) => {
-    const tasks = await db.all(`
-      SELECT
-        id,
-        courseId,
-        title,
-        description,
-        dueDate,
-        priority,
-        completed
-      FROM tasks
-      ORDER BY dueDate ASC, id ASC
-    `);
+  router.get('/', async (req, res) => {
+    const tasks = await db.all(
+      `
+        SELECT
+          id,
+          courseId,
+          title,
+          description,
+          dueDate,
+          priority,
+          completed
+        FROM tasks
+        WHERE userId = ?
+        ORDER BY dueDate ASC, id ASC
+      `,
+      [req.user.id]
+    );
     res.status(200).json(tasks);
   });
 
@@ -41,9 +45,9 @@ export function createTasksRouter(db) {
           priority,
           completed
         FROM tasks
-        WHERE id = ?
+        WHERE id = ? AND userId = ?
       `,
-      [id]
+      [id, req.user.id]
     );
 
     if (!task) {
@@ -65,9 +69,10 @@ export function createTasksRouter(db) {
     const { title, courseId, description, dueDate, priority, completed } =
       validation.data;
 
-    const course = await db.get('SELECT id FROM courses WHERE id = ?', [
-      courseId,
-    ]);
+    const course = await db.get(
+      'SELECT id FROM courses WHERE id = ? AND userId = ?',
+      [courseId, req.user.id]
+    );
     if (!course) {
       return res.status(400).json({
         error: 'Selected course does not exist.',
@@ -77,10 +82,10 @@ export function createTasksRouter(db) {
 
     const result = await db.run(
       `
-        INSERT INTO tasks (courseId, title, description, dueDate, priority, completed)
-        VALUES (?, ?, ?, ?, ?, ?)
+        INSERT INTO tasks (userId, courseId, title, description, dueDate, priority, completed)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
       `,
-      [courseId, title, description, dueDate, priority, completed]
+      [req.user.id, courseId, title, description, dueDate, priority, completed]
     );
 
     return res.status(201).json({
@@ -111,9 +116,9 @@ export function createTasksRouter(db) {
           priority,
           completed
         FROM tasks
-        WHERE id = ?
+        WHERE id = ? AND userId = ?
       `,
-      [id]
+      [id, req.user.id]
     );
 
     if (!existing) {
@@ -123,7 +128,6 @@ export function createTasksRouter(db) {
     const body = req.body && typeof req.body === 'object' ? req.body : {};
     const keys = Object.keys(body);
 
-    // Support completion/reopening toggle via PUT /api/tasks/:id with { completed }
     if (keys.length === 1 && keys[0] === 'completed') {
       const completedResult = normalizeCompleted(body.completed);
       if (!completedResult.valid) {
@@ -133,10 +137,10 @@ export function createTasksRouter(db) {
         });
       }
 
-      await db.run('UPDATE tasks SET completed = ? WHERE id = ?', [
-        completedResult.value,
-        id,
-      ]);
+      await db.run(
+        'UPDATE tasks SET completed = ? WHERE id = ? AND userId = ?',
+        [completedResult.value, id, req.user.id]
+      );
 
       return res.status(200).json({
         ...existing,
@@ -160,9 +164,10 @@ export function createTasksRouter(db) {
     const { title, courseId, description, dueDate, priority, completed } =
       validation.data;
 
-    const course = await db.get('SELECT id FROM courses WHERE id = ?', [
-      courseId,
-    ]);
+    const course = await db.get(
+      'SELECT id FROM courses WHERE id = ? AND userId = ?',
+      [courseId, req.user.id]
+    );
     if (!course) {
       return res.status(400).json({
         error: 'Selected course does not exist.',
@@ -174,9 +179,9 @@ export function createTasksRouter(db) {
       `
         UPDATE tasks
         SET courseId = ?, title = ?, description = ?, dueDate = ?, priority = ?, completed = ?
-        WHERE id = ?
+        WHERE id = ? AND userId = ?
       `,
-      [courseId, title, description, dueDate, priority, completed, id]
+      [courseId, title, description, dueDate, priority, completed, id, req.user.id]
     );
 
     return res.status(200).json({
@@ -196,12 +201,18 @@ export function createTasksRouter(db) {
       return res.status(400).json({ error: 'Invalid task ID.' });
     }
 
-    const existing = await db.get('SELECT id FROM tasks WHERE id = ?', [id]);
+    const existing = await db.get(
+      'SELECT id FROM tasks WHERE id = ? AND userId = ?',
+      [id, req.user.id]
+    );
     if (!existing) {
       return res.status(404).json({ error: 'Task not found.' });
     }
 
-    await db.run('DELETE FROM tasks WHERE id = ?', [id]);
+    await db.run('DELETE FROM tasks WHERE id = ? AND userId = ?', [
+      id,
+      req.user.id,
+    ]);
     return res.status(200).json({ message: 'Task deleted.', id });
   });
 

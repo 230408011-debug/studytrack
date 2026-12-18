@@ -84,20 +84,41 @@ export async function createDatabase(dbPath = process.env.DB_PATH || DEFAULT_DB_
   await db.exec(`
     PRAGMA foreign_keys = ON;
 
+    CREATE TABLE IF NOT EXISTS users (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      email TEXT NOT NULL UNIQUE,
+      passwordHash TEXT NOT NULL,
+      notes TEXT NOT NULL DEFAULT '',
+      notesUpdatedAt TEXT,
+      createdAt TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS sessions (
+      token TEXT PRIMARY KEY,
+      userId INTEGER NOT NULL,
+      createdAt TEXT NOT NULL,
+      FOREIGN KEY (userId) REFERENCES users(id) ON DELETE CASCADE
+    );
+
     CREATE TABLE IF NOT EXISTS courses (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
+      userId INTEGER NOT NULL,
       code TEXT NOT NULL,
-      title TEXT NOT NULL
+      title TEXT NOT NULL,
+      FOREIGN KEY (userId) REFERENCES users(id) ON DELETE CASCADE
     );
 
     CREATE TABLE IF NOT EXISTS tasks (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
+      userId INTEGER NOT NULL,
       courseId INTEGER NOT NULL,
       title TEXT NOT NULL,
       description TEXT NOT NULL DEFAULT '',
       dueDate TEXT NOT NULL,
       priority TEXT NOT NULL CHECK (priority IN ('Low', 'Normal', 'High')),
       completed INTEGER NOT NULL DEFAULT 0 CHECK (completed IN (0, 1)),
+      FOREIGN KEY (userId) REFERENCES users(id) ON DELETE CASCADE,
       FOREIGN KEY (courseId) REFERENCES courses(id) ON DELETE RESTRICT
     );
   `);
