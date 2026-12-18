@@ -123,5 +123,15 @@ export async function createDatabase(dbPath = process.env.DB_PATH || DEFAULT_DB_
     );
   `);
 
+  // Ensure older studytrack.db files get userId columns if they existed before auth was added
+  const courseCols = await db.all('PRAGMA table_info(courses)');
+  if (!courseCols.some((col) => col.name === 'userId')) {
+    await db.exec('ALTER TABLE courses ADD COLUMN userId INTEGER NOT NULL DEFAULT 0');
+  }
+  const taskCols = await db.all('PRAGMA table_info(tasks)');
+  if (!taskCols.some((col) => col.name === 'userId')) {
+    await db.exec('ALTER TABLE tasks ADD COLUMN userId INTEGER NOT NULL DEFAULT 0');
+  }
+
   return db;
 }
