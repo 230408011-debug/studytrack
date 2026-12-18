@@ -12,6 +12,7 @@ export default function Navigation({
   onLogout,
   theme,
   onToggleTheme,
+  onOpenShortcuts,
 }) {
   return (
     <header className="app-header">
@@ -48,6 +49,15 @@ export default function Navigation({
 
         {user && (
           <div className="user-bar">
+            <button
+              type="button"
+              className="btn btn-small btn-ghost"
+              onClick={onOpenShortcuts}
+              aria-label="Keyboard shortcuts"
+              title="Keyboard shortcuts (?)"
+            >
+              ?
+            </button>
             <button
               type="button"
               className="btn btn-small btn-ghost"

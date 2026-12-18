@@ -24,6 +24,7 @@ import CourseList from './components/CourseList.jsx';
 import FilterBar from './components/FilterBar.jsx';
 import Navigation from './components/Navigation.jsx';
 import SavePanel from './components/SavePanel.jsx';
+import ShortcutsModal from './components/ShortcutsModal.jsx';
 import StudyTimer from './components/StudyTimer.jsx';
 import SummaryCard from './components/SummaryCard.jsx';
 import TaskForm from './components/TaskForm.jsx';
@@ -63,6 +64,7 @@ export default function App() {
 
   const [confirmState, setConfirmState] = useState(null);
   const [confirmBusy, setConfirmBusy] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
   const [busyTaskId, setBusyTaskId] = useState(null);
   const [busyCourseId, setBusyCourseId] = useState(null);
@@ -184,6 +186,54 @@ export default function App() {
       `Backup imported: ${res.importedCourses} course(s) and ${res.importedTasks} task(s) added.`
     );
   }
+
+  useEffect(() => {
+    if (!user) return undefined;
+
+    function handleKeyDown(event) {
+      if (event.key === 'Escape') {
+        if (shortcutsOpen) {
+          setShortcutsOpen(false);
+        } else if (confirmState && !confirmBusy) {
+          setConfirmState(null);
+        } else if (taskForm.open) {
+          closeTaskForm();
+        }
+        return;
+      }
+
+      const tag = event.target?.tagName;
+      if (
+        tag === 'INPUT' ||
+        tag === 'TEXTAREA' ||
+        tag === 'SELECT' ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey
+      ) {
+        return;
+      }
+
+      if (event.key === '?') {
+        event.preventDefault();
+        setShortcutsOpen((prev) => !prev);
+      } else if (event.key === '1') {
+        setActiveView('dashboard');
+      } else if (event.key === '2') {
+        setActiveView('courses');
+      } else if (event.key === '3') {
+        setActiveView('tasks');
+      } else if (event.key === '4') {
+        setActiveView('save');
+      } else if (event.key.toLowerCase() === 'n') {
+        event.preventDefault();
+        openAddTaskForm();
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [user, shortcutsOpen, confirmState, confirmBusy, taskForm.open]);
 
   const courseById = useMemo(() => {
     const map = new Map();
@@ -443,6 +493,7 @@ export default function App() {
         onToggleTheme={() =>
           setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))
         }
+        onOpenShortcuts={() => setShortcutsOpen(true)}
         onLogout={handleLogout}
         onSelectView={(view) => {
           setActiveView(view);
@@ -714,6 +765,9 @@ export default function App() {
             }
           }}
         />
+      )}
+      {shortcutsOpen && (
+        <ShortcutsModal onClose={() => setShortcutsOpen(false)} />
       )}
     </div>
   );
