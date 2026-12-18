@@ -508,6 +508,47 @@ export default function App() {
                   </div>
                 </section>
 
+                <section className="panel progress-panel" aria-label="Overall progress">
+                  <div className="progress-header">
+                    <span className="progress-title">Overall Completion</span>
+                    <span className="progress-percent">
+                      {dashboardStats.total > 0
+                        ? `${Math.round((dashboardStats.completed / dashboardStats.total) * 100)}%`
+                        : '0%'}{' '}
+                      ({dashboardStats.completed}/{dashboardStats.total} done)
+                    </span>
+                  </div>
+                  <div
+                    className="progress-track progress-track-lg"
+                    role="progressbar"
+                    aria-valuenow={
+                      dashboardStats.total > 0
+                        ? Math.round(
+                            (dashboardStats.completed / dashboardStats.total) *
+                              100
+                          )
+                        : 0
+                    }
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                  >
+                    <div
+                      className="progress-fill"
+                      style={{
+                        width: `${
+                          dashboardStats.total > 0
+                            ? Math.round(
+                                (dashboardStats.completed /
+                                  dashboardStats.total) *
+                                  100
+                              )
+                            : 0
+                        }%`,
+                      }}
+                    />
+                  </div>
+                </section>
+
                 <section className="panel" aria-labelledby="next-tasks-heading">
                   <div className="panel-header">
                     <div>
@@ -558,6 +599,7 @@ export default function App() {
             {activeView === 'courses' && (
               <CourseList
                 courses={courses}
+                tasks={tasks}
                 busyCourseId={busyCourseId}
                 onCreateCourse={handleCreateCourse}
                 onUpdateCourse={handleUpdateCourse}

@@ -17,6 +17,7 @@ function validateCourseForm(code, title) {
 
 export default function CourseList({
   courses,
+  tasks = [],
   busyCourseId = null,
   onCreateCourse,
   onUpdateCourse,
@@ -224,7 +225,7 @@ export default function CourseList({
                 <tr>
                   <th scope="col">Code</th>
                   <th scope="col">Title</th>
-                  <th scope="col">Tasks</th>
+                  <th scope="col">Progress</th>
                   <th scope="col" className="actions-col">
                     Actions
                   </th>
@@ -233,17 +234,45 @@ export default function CourseList({
               <tbody>
                 {courses.map((course) => {
                   const isBusy = busyCourseId === course.id;
-                  const taskCount = Number(course.taskCount || 0);
+                  const courseTasks = tasks.filter(
+                    (task) => task.courseId === course.id
+                  );
+                  const taskCount = Number(
+                    course.taskCount ?? courseTasks.length
+                  );
+                  const completedCount = courseTasks.filter((task) =>
+                    Boolean(task.completed)
+                  ).length;
+                  const percent =
+                    taskCount > 0
+                      ? Math.round((completedCount / taskCount) * 100)
+                      : 0;
                   return (
                     <tr key={course.id}>
                       <td data-label="Code">
                         <span className="course-code-pill">{course.code}</span>
                       </td>
                       <td data-label="Title">{course.title}</td>
-                      <td data-label="Tasks">
-                        <span className="task-count-text">
-                          {taskCount} {taskCount === 1 ? 'task' : 'tasks'}
-                        </span>
+                      <td data-label="Progress">
+                        <div className="course-progress-cell">
+                          <span className="task-count-text">
+                            {completedCount}/{taskCount}{' '}
+                            {taskCount === 1 ? 'task' : 'tasks'} ({percent}%)
+                          </span>
+                          <div
+                            className="progress-track"
+                            role="progressbar"
+                            aria-valuenow={percent}
+                            aria-valuemin={0}
+                            aria-valuemax={100}
+                            aria-label={`${course.code} completion progress`}
+                          >
+                            <div
+                              className="progress-fill"
+                              style={{ width: `${percent}%` }}
+                            />
+                          </div>
+                        </div>
                       </td>
                       <td data-label="Actions" className="actions-cell">
                         <div className="action-buttons">
