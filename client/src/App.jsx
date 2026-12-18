@@ -31,6 +31,15 @@ import { getTodayLocalDate, isTaskOverdue } from './utils/dates.js';
 export default function App() {
   const [user, setUser] = useState(null);
   const [authChecking, setAuthChecking] = useState(true);
+  const [theme, setTheme] = useState(() => {
+    try {
+      return localStorage.getItem('studytrack_theme') === 'dark'
+        ? 'dark'
+        : 'light';
+    } catch {
+      return 'light';
+    }
+  });
 
   const [activeView, setActiveView] = useState('dashboard');
   const [courses, setCourses] = useState([]);
@@ -99,6 +108,15 @@ export default function App() {
     },
     [clearSessionState]
   );
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    try {
+      localStorage.setItem('studytrack_theme', theme);
+    } catch {
+      // Ignore storage errors
+    }
+  }, [theme]);
 
   useEffect(() => {
     async function restoreSession() {
@@ -390,6 +408,10 @@ export default function App() {
       <Navigation
         activeView={activeView}
         user={user}
+        theme={theme}
+        onToggleTheme={() =>
+          setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))
+        }
         onLogout={handleLogout}
         onSelectView={(view) => {
           setActiveView(view);

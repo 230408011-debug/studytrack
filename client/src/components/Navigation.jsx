@@ -10,6 +10,8 @@ export default function Navigation({
   onSelectView,
   user,
   onLogout,
+  theme,
+  onToggleTheme,
 }) {
   return (
     <header className="app-header">
@@ -46,6 +48,15 @@ export default function Navigation({
 
         {user && (
           <div className="user-bar">
+            <button
+              type="button"
+              className="btn btn-small btn-ghost"
+              onClick={onToggleTheme}
+              aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+              title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+            >
+              {theme === 'dark' ? 'Light' : 'Dark'}
+            </button>
             <span className="user-name" title={user.email}>
               {user.name}
             </span>
