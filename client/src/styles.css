@@ -1,3 +1,5 @@
+/* Plain CSS only (no Bootstrap, Tailwind, or UI component libraries).
+   Uses CSS Custom Properties (:root / [data-theme="dark"]), Flexbox, and CSS Grid. */
 :root {
   --bg: #f4f6f9;
   --surface: #ffffff;
@@ -825,6 +827,9 @@ textarea {
 }
 
 /* Responsive (Tablet & Phone) */
+/* Mobile & Tablet Responsiveness:
+   - <= 820px: wraps navigation bar cleanly, switches summary grid to 2 columns
+   - <= 640px: stacks forms to 1 column and converts desktop data tables into mobile cards using data-label */
 @media (max-width: 820px) {
   .header-inner {
     flex-wrap: wrap;

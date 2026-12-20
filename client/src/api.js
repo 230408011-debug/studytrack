@@ -1,3 +1,6 @@
+// Session token is stored in browser localStorage and attached as "Authorization: Bearer <token>".
+// Note: In a production deployment over HTTPS, HttpOnly + Secure + SameSite cookies are preferred
+// to protect tokens from potential XSS access.
 const TOKEN_KEY = 'studytrack_token';
 
 export class ApiError extends Error {
@@ -29,6 +32,7 @@ export function setAuthToken(token) {
   }
 }
 
+// Central Fetch wrapper used by all GET / POST / PUT / DELETE API calls (visible in DevTools Network tab).
 async function request(url, options = {}) {
   const token = getAuthToken();
   const headers = {

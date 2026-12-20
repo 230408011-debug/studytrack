@@ -31,6 +31,10 @@ import TaskForm from './components/TaskForm.jsx';
 import TaskList from './components/TaskList.jsx';
 import { getTodayLocalDate, isTaskOverdue } from './utils/dates.js';
 
+// Dynamic SPA root component:
+// Fetches live courses, tasks, and user profile from the Express API via useEffect + fetch,
+// derives dashboard counts/filters dynamically with useMemo, and relies on React JSX
+// auto-escaping (no dangerouslySetInnerHTML) to prevent XSS.
 export default function App() {
   const [user, setUser] = useState(null);
   const [authChecking, setAuthChecking] = useState(true);

@@ -14,6 +14,7 @@ import {
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+// Strips passwordHash before sending any user object in JSON API responses.
 function sanitizeUser(row) {
   return {
     id: row.id,
@@ -181,6 +182,8 @@ export function createAuthRouter(db) {
     return res.status(200).json({ user: sanitizeUser(updated) });
   });
 
+  // POST /api/auth/import: validates every imported course, task, date, priority,
+  // and caps notes at 10,000 characters before inserting into SQLite.
   router.post('/import', requireAuth, async (req, res) => {
     const body = req.body && typeof req.body === 'object' ? req.body : {};
     const incomingCourses = Array.isArray(body.courses) ? body.courses : [];

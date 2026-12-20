@@ -11,6 +11,12 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const DEFAULT_CLIENT_DIST = path.join(__dirname, '..', '..', 'client', 'dist');
 
+// Backend request pipeline (Express 5):
+// 1. express.json() parses JSON request bodies
+// 2. /api/auth handles public register/login + authenticated me/logout/notes/import
+// 3. /api/courses and /api/tasks are protected by requireAuth (Bearer token -> req.user)
+// 4. In production, Express serves the built React SPA from client/dist
+// 5. Final error middleware returns consistent JSON errors (400 / 409 / 500)
 export function createApp(db, options = {}) {
   const app = express();
   const clientDistPath = options.clientDistPath ?? DEFAULT_CLIENT_DIST;

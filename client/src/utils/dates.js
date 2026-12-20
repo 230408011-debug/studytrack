@@ -56,6 +56,8 @@ export function isValidDateString(value) {
   );
 }
 
+// Proposal overdue rule: an unfinished task is overdue only if dueDate < today's local date.
+// Tasks due today (dueDate === todayLocal) are NOT overdue; completed tasks are never overdue.
 export function isTaskOverdue(task, todayLocal = getTodayLocalDate()) {
   if (!task || task.completed) {
     return false;

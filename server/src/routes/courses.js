@@ -134,6 +134,7 @@ export function createCoursesRouter(db) {
       return res.status(404).json({ error: 'Course not found.' });
     }
 
+    // Enforce business rule: a course with existing tasks cannot be deleted (HTTP 409 Conflict)
     const taskRef = await db.get(
       'SELECT COUNT(*) AS count FROM tasks WHERE courseId = ? AND userId = ?',
       [id, req.user.id]

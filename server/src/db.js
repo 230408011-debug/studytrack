@@ -81,6 +81,10 @@ export async function createDatabase(dbPath = process.env.DB_PATH || DEFAULT_DB_
     },
   };
 
+  // Relational SQLite schema with foreign key enforcement enabled.
+  // Primary keys: users.id, sessions.token, courses.id, tasks.id.
+  // Password hashes are stored only in users.passwordHash ("salt:scryptHash").
+  // All queries use parameterized "?" placeholders to prevent SQL Injection.
   await db.exec(`
     PRAGMA foreign_keys = ON;
 
@@ -109,6 +113,7 @@ export async function createDatabase(dbPath = process.env.DB_PATH || DEFAULT_DB_
       FOREIGN KEY (userId) REFERENCES users(id) ON DELETE CASCADE
     );
 
+    -- ON DELETE RESTRICT prevents deleting a course while tasks still reference it (409 Conflict)
     CREATE TABLE IF NOT EXISTS tasks (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       userId INTEGER NOT NULL,

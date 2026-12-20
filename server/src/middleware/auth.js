@@ -1,11 +1,17 @@
 import crypto from 'node:crypto';
 
+// Password hashing (one-way, NOT reversible encryption):
+// Uses Node.js built-in scrypt (memory-hard KDF) with a unique 16-byte random salt per user.
+// Stored in SQLite users.passwordHash as "salt:derivedKeyHex".
 export function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString('hex');
   const derived = crypto.scryptSync(password, salt, 64).toString('hex');
   return `${salt}:${derived}`;
 }
 
+// Hash verification during login (POST /api/auth/login):
+// Re-derives the hash using the stored salt and compares with crypto.timingSafeEqual
+// to prevent timing attacks.
 export function verifyPassword(password, storedHash) {
   const [salt, keyHex] = String(storedHash || '').split(':');
   if (!salt || !keyHex) {
@@ -19,6 +25,7 @@ export function verifyPassword(password, storedHash) {
   return crypto.timingSafeEqual(derived, stored);
 }
 
+// Generates a 256-bit cryptographically random session token stored in SQLite sessions table.
 export function generateSessionToken() {
   return crypto.randomBytes(32).toString('hex');
 }
@@ -31,6 +38,9 @@ export function extractBearerToken(req) {
   return header.slice(7).trim() || null;
 }
 
+// Auth middleware protecting /api/courses and /api/tasks:
+// Reads "Authorization: Bearer <token>", validates against SQLite sessions table,
+// and attaches req.user (otherwise rejects with 401 Unauthorized).
 export function createRequireAuth(db) {
   return async function requireAuth(req, res, next) {
     const token = extractBearerToken(req);
